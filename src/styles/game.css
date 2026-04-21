@@ -677,3 +677,42 @@ button { font-family: inherit; }
   align-items: center;
   justify-content: center;
 }
+
+/* End modal — share row */
+.share-row {
+  display: flex;
+  gap: 10px;
+  margin-top: 14px;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+.share-row .btn { min-width: 140px; }
+
+/* End modal — conversion banner */
+.conversion-banner {
+  margin-top: 18px;
+  padding: 16px 18px;
+  background: var(--teal-050);
+  border: 1px solid var(--teal-200);
+  border-radius: var(--radius-md);
+}
+.conversion-banner .conv-head {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--fg-1);
+  margin-bottom: 4px;
+}
+.conversion-banner .conv-head b { color: var(--fg-brand-strong); font-family: var(--font-display); }
+.conversion-banner .conv-sub {
+  font-size: 12.5px;
+  color: var(--fg-3);
+  line-height: 1.55;
+}
+.conversion-banner .conv-sub b { color: var(--fg-brand-strong); font-variant-numeric: tabular-nums; }
+.conversion-banner .conv-social {
+  margin-top: 10px;
+  font-size: 11.5px;
+  color: var(--fg-3);
+  text-align: center;
+  font-style: italic;
+}
