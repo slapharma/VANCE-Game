@@ -1,4 +1,5 @@
 import { TILE } from './maze.js';
+import { sweepRatio } from '../brand/healSweep.js';
 
 // Canvas renderer + input + ghost AI. Stateful class, tied to a <canvas>.
 export class MazeEngine {
@@ -48,6 +49,10 @@ export class MazeEngine {
     this.gameOver = false;
     this.win = false;
     this.elapsed = 0;
+    this.celebrating = false;
+    this.celebrationStart = 0;
+    this.baseHealRatio = 0;
+    this.celebrateT = 0;
     this._raf = 0;
     this._keyHandler = null;
     this._resizeObserver = null;
@@ -190,8 +195,10 @@ export class MazeEngine {
     }
     if (this._remainingPellets() === 0 && !this.win) {
       this.win = true;
-      this.gameOver = true;
       this.score += 500;
+      this.baseHealRatio = this.health / 100;
+      this.celebrating = true;
+      this.celebrationStart = performance.now();
       this.onEvent({ type: 'win', score: 500 });
     }
   }
@@ -309,6 +316,17 @@ export class MazeEngine {
     }
   }
 
+  _celebrateTick(now) {
+    const elapsed = now - this.celebrationStart;
+    const t = Math.min(1, elapsed / 1500);
+    this.celebrateT = t;
+    if (t >= 1 && !this.gameOver) {
+      this.celebrating = false;
+      this.gameOver = true;
+      this.onEvent({ type: 'heal-complete' });
+    }
+  }
+
   _playerHit() {
     this.lives -= 1;
     this.health = Math.max(0, this.health - 15);
@@ -342,11 +360,15 @@ export class MazeEngine {
     this.lastT = now;
     if (dt > 48) dt = 48;
     if (!this.paused && !this.gameOver) {
-      this.elapsed += dt;
-      this.player.mouthPhase += dt * 0.012;
-      this._tryMove(this.player, dt);
-      this._eatPellets();
-      for (const g of this.ghosts) this._ghostStep(g, dt, now);
+      if (this.celebrating) {
+        this._celebrateTick(now);
+      } else {
+        this.elapsed += dt;
+        this.player.mouthPhase += dt * 0.012;
+        this._tryMove(this.player, dt);
+        this._eatPellets();
+        for (const g of this.ghosts) this._ghostStep(g, dt, now);
+      }
     }
     this._draw();
     this._raf = requestAnimationFrame(this._loop);
@@ -360,15 +382,9 @@ export class MazeEngine {
     ctx.fillStyle = '#ffffff';
     ctx.fillRect(0, 0, W, H);
 
-    const healRatio = this.health / 100;
-    const r = Math.round(lerp(201, 0, healRatio));
-    const gr = Math.round(lerp(138, 128, healRatio));
-    const b = Math.round(lerp(142, 128, healRatio));
-    const wallColor = `rgb(${r},${gr},${b})`;
-    const wallGlow = `rgba(${r},${gr},${b},0.18)`;
+    const liveHealRatio = this.health / 100;
 
     ctx.lineWidth = 2.5;
-    ctx.strokeStyle = wallColor;
     ctx.lineCap = 'round';
 
     for (let y = 0; y < this.maze.height; y++) {
@@ -377,6 +393,14 @@ export class MazeEngine {
         const cx = x * t + t / 2;
         const cy = y * t + t / 2;
         if (cell === TILE.WALL) {
+          const healRatio = this.celebrating
+            ? sweepRatio(x, this.maze.width, this.celebrateT, this.baseHealRatio)
+            : liveHealRatio;
+          const r = Math.round(lerp(201, 0, healRatio));
+          const gr = Math.round(lerp(138, 128, healRatio));
+          const b = Math.round(lerp(142, 128, healRatio));
+          const wallColor = `rgb(${r},${gr},${b})`;
+          const wallGlow = `rgba(${r},${gr},${b},0.18)`;
           ctx.fillStyle = wallGlow;
           roundRect(ctx, x * t + 2, y * t + 2, t - 4, t - 4, 4);
           ctx.fill();
