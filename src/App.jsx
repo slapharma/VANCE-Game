@@ -161,7 +161,11 @@ export function App() {
         <section className="stage" data-screen-label="Game Stage">
           <HUD snap={snap} onStart={startGame} canStart={!running} />
           <div
-            className={`canvas-holder${snap.scareFraction > 0 ? ' power-active' : ''}`}
+            className={[
+              'canvas-holder',
+              snap.scareFraction > 0 ? 'power-active' : '',
+              modal ? 'has-modal' : '',
+            ].filter(Boolean).join(' ')}
             ref={canvasHolderRef}
           >
             <Toasts items={toasts} />

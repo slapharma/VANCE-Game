@@ -125,8 +125,13 @@ button { font-family: inherit; }
   min-height: 460px;
   overflow: hidden;
 }
+/* While any modal is open the holder grows so the modal content (which
+   is taller than the game canvas, especially the HowTo teaching panel)
+   is never clipped at the top or bottom by the fixed game-sized frame. */
+.canvas-holder.has-modal { min-height: 640px; }
 @media (max-width: 600px) {
   .canvas-holder { padding: 10px; min-height: 360px; }
+  .canvas-holder.has-modal { min-height: 560px; }
 }
 .canvas-holder canvas {
   display: block;
@@ -460,7 +465,15 @@ button { font-family: inherit; }
   border-radius: var(--radius-xl);
   width: min(520px, 100%);
   box-shadow: var(--shadow-lg);
-  overflow: hidden;
+  /* Safety net for pathologically short embed heights: the overlay
+     padding (24px top + bottom) is already excluded by flex-centering,
+     so clamp the modal itself to fill at most the overlay's available
+     space and enable internal scroll when content still exceeds it.
+     In normal embeds this never triggers because `.has-modal` on the
+     canvas-holder grows the container to 640px. */
+  max-height: 100%;
+  overflow-y: auto;
+  overscroll-behavior: contain;
   animation: slideUp 320ms var(--ease-emphasis) both;
 }
 @keyframes slideUp {
