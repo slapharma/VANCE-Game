@@ -152,8 +152,20 @@ button { font-family: inherit; }
   font-size: 11px;
   letter-spacing: 0.14em;
   text-transform: uppercase;
-  font-weight: 600;
+  font-weight: 700;
   color: var(--fg-3);
+  min-width: 86px;
+  transition: color var(--dur-base) var(--ease-standard);
+}
+/* State-tinted labels tell the recovery story: warm/rose when the gut
+   wall is inflamed, progressively deeper teal as it heals. The "CALM"
+   destination state gets a soft radial glow. */
+.health-strip[data-state="inflamed"] .label { color: #b4736d; }
+.health-strip[data-state="responding"] .label { color: var(--teal-500); }
+.health-strip[data-state="healing"] .label { color: var(--teal-700); }
+.health-strip[data-state="calm"] .label {
+  color: var(--teal-700);
+  text-shadow: 0 0 6px rgba(0, 128, 128, 0.25);
 }
 .health-bar {
   position: relative;
