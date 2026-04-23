@@ -733,3 +733,14 @@ button { font-family: inherit; }
   40%  { transform: scale(1.15); }
   100% { transform: scale(1); }
 }
+
+.howto-preview {
+  display: flex;
+  justify-content: center;
+  margin: 12px 0 4px;
+  background: var(--teal-050);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--teal-100);
+  padding: 8px;
+}
+.howto-preview canvas { display: block; border-radius: var(--radius-sm); }

@@ -1,4 +1,12 @@
+import { useEffect, useRef } from 'react';
+import { startHowToLoop } from '../brand/howToAnimator.js';
+
 export function HowToModal({ onStart }) {
+  const canvasRef = useRef(null);
+  useEffect(() => {
+    if (!canvasRef.current) return undefined;
+    return startHowToLoop(canvasRef.current);
+  }, []);
   return (
     <div className="overlay">
       <div className="modal">
@@ -8,6 +16,9 @@ export function HowToModal({ onStart }) {
           <p>Today's maze regenerates at midnight UTC. You have three attempts, one run only — play mindfully.</p>
         </div>
         <div className="modal-body">
+          <div className="howto-preview">
+            <canvas ref={canvasRef} />
+          </div>
           <div className="legend">
             <div className="legend-item">
               <span className="sw villi" />
@@ -27,7 +38,7 @@ export function HowToModal({ onStart }) {
             </div>
           </div>
           <div style={{ marginTop: 18, fontSize: 13, color: 'var(--fg-3)' }}>
-            Move with <span className="kbd">↑</span><span className="kbd">↓</span><span className="kbd">←</span><span className="kbd">→</span> or <span className="kbd">W</span><span className="kbd">A</span><span className="kbd">S</span><span className="kbd">D</span>. Clear every molecule to earn the daily completion bonus.
+            Move with <span className="kbd">↑</span><span className="kbd">↓</span><span className="kbd">←</span><span className="kbd">→</span> or <span className="kbd">W</span><span className="kbd">A</span><span className="kbd">S</span><span className="kbd">D</span> on desktop · tap the D-pad on mobile. Clear every molecule to earn the daily completion bonus.
           </div>
         </div>
         <div className="modal-foot">
