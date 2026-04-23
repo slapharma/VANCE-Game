@@ -53,6 +53,9 @@ export class MazeEngine {
     this.celebrationStart = 0;
     this.baseHealRatio = 0;
     this.celebrateT = 0;
+    // Transient healing bursts — emitted when a soft-gel is eaten.
+    // Each entry: { x, y, start } (x/y in canvas pixels, start in ms).
+    this.healingBursts = [];
     this._raf = 0;
     this._keyHandler = null;
     this._resizeObserver = null;
@@ -192,6 +195,14 @@ export class MazeEngine {
       for (const g of this.ghosts) {
         if (g.state !== 'eaten') g.state = 'scared';
       }
+      // Emit a healing-light burst from the player's position. The
+      // burst is rendered on the game canvas so it scales with DPR and
+      // respects the maze coordinate system.
+      this.healingBursts.push({
+        x: this.player.px,
+        y: this.player.py,
+        start: performance.now(),
+      });
       this.onEvent({ type: 'power', score: 50 });
     }
     if (this._remainingPellets() === 0 && !this.win) {
@@ -458,10 +469,48 @@ export class MazeEngine {
       }
     }
 
+    // Healing bursts — teal radial flash expanding from each emitted
+    // point. Drawn before ghosts so actors read on top of the wash.
+    this._drawHealingBursts();
+
     const scaredNow = this.scareUntil > performance.now();
     for (const g of this.ghosts) this._drawGhost(g, scaredNow);
 
     this._drawPlayer();
+  }
+
+  _drawHealingBursts() {
+    const now = performance.now();
+    const BURST_MS = 800;
+    const MAX_R = 100;
+    const ctx = this.ctx;
+    // Iterate reverse so we can splice expired entries safely.
+    for (let i = this.healingBursts.length - 1; i >= 0; i--) {
+      const b = this.healingBursts[i];
+      const t = (now - b.start) / BURST_MS;
+      if (t >= 1) {
+        this.healingBursts.splice(i, 1);
+        continue;
+      }
+      // Ease-out cubic for radius growth; linear decay for alpha.
+      const eased = 1 - Math.pow(1 - t, 3);
+      const r = MAX_R * eased;
+      const alpha = 0.55 * (1 - t);
+      const grd = ctx.createRadialGradient(b.x, b.y, 0, b.x, b.y, r);
+      grd.addColorStop(0, `rgba(174, 219, 219, ${alpha})`);    // teal-200 core
+      grd.addColorStop(0.55, `rgba(0, 128, 128, ${alpha * 0.6})`); // teal-500 mid
+      grd.addColorStop(1, 'rgba(0, 128, 128, 0)');
+      ctx.fillStyle = grd;
+      ctx.beginPath();
+      ctx.arc(b.x, b.y, r, 0, Math.PI * 2);
+      ctx.fill();
+      // Thin expanding ring for extra snap
+      ctx.strokeStyle = `rgba(0, 128, 128, ${alpha * 0.9})`;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(b.x, b.y, r * 0.9, 0, Math.PI * 2);
+      ctx.stroke();
+    }
   }
 
   _drawPlayer() {
