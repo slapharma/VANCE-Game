@@ -187,7 +187,8 @@ export class MazeEngine {
       this.score += 50;
       this.powersEaten++;
       this.health = Math.min(100, this.health + 8);
-      this.scareUntil = performance.now() + 7000;
+      // Soft-gel scare window: 20 seconds of ghost vulnerability.
+      this.scareUntil = performance.now() + 20000;
       for (const g of this.ghosts) {
         if (g.state !== 'eaten') g.state = 'scared';
       }
@@ -432,16 +433,27 @@ export class MazeEngine {
           ctx.arc(cx, cy, 2.8, 0, Math.PI * 2);
           ctx.fill();
         } else if (cell === TILE.POWER) {
+          // EPA soft-gel: a horizontal amber oval — the actual product shape.
+          // Elongated ~1.7:1 so it reads as a capsule, not a berry.
           const pulse = 1 + Math.sin(performance.now() * 0.006) * 0.12;
+          // Pulsing outer halo
           ctx.fillStyle = 'rgba(217,168,74,0.22)';
-          ctx.beginPath(); ctx.arc(cx, cy, 10 * pulse, 0, Math.PI * 2); ctx.fill();
-          const grd = ctx.createRadialGradient(cx - 2, cy - 3, 1, cx, cy, 7);
+          ctx.beginPath();
+          ctx.ellipse(cx, cy, 11 * pulse, 6.5 * pulse, 0, 0, Math.PI * 2);
+          ctx.fill();
+          // Capsule body: amber radial gradient, highlight offset to upper-left
+          const grd = ctx.createRadialGradient(cx - 2.5, cy - 1.8, 1, cx, cy, 8);
           grd.addColorStop(0, '#ffdc8c');
           grd.addColorStop(1, '#c69533');
           ctx.fillStyle = grd;
-          ctx.beginPath(); ctx.arc(cx, cy, 6, 0, Math.PI * 2); ctx.fill();
-          ctx.fillStyle = 'rgba(255,255,255,0.7)';
-          ctx.beginPath(); ctx.ellipse(cx - 1.5, cy - 2, 1.5, 0.8, -0.5, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath();
+          ctx.ellipse(cx, cy, 8, 4.7, 0, 0, Math.PI * 2);
+          ctx.fill();
+          // Specular shine on the upper-left — small elongated highlight
+          ctx.fillStyle = 'rgba(255,255,255,0.75)';
+          ctx.beginPath();
+          ctx.ellipse(cx - 2.2, cy - 1.6, 2.0, 0.9, -0.35, 0, Math.PI * 2);
+          ctx.fill();
         }
       }
     }

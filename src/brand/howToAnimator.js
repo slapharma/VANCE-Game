@@ -58,13 +58,18 @@ function drawPellet(ctx, x, y, r, color) {
 }
 
 function drawPowerPellet(ctx, x, y, t) {
+  // Oval EPA soft-gel — matches the in-game capsule shape.
   const pulse = 1 + Math.sin(t * Math.PI * 4) * 0.15;
-  const grd = ctx.createRadialGradient(x - 2, y - 3, 1, x, y, 7);
+  const grd = ctx.createRadialGradient(x - 2.5, y - 1.8, 1, x, y, 9);
   grd.addColorStop(0, '#ffdc8c');
   grd.addColorStop(1, '#c69533');
   ctx.fillStyle = grd;
   ctx.beginPath();
-  ctx.arc(x, y, 7 * pulse, 0, Math.PI * 2);
+  ctx.ellipse(x, y, 9 * pulse, 5.3 * pulse, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = 'rgba(255,255,255,0.75)';
+  ctx.beginPath();
+  ctx.ellipse(x - 2.2, y - 1.4, 2, 0.9, -0.35, 0, Math.PI * 2);
   ctx.fill();
 }
 

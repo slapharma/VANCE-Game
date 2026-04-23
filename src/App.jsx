@@ -7,7 +7,6 @@ import { DPad } from './components/DPad.jsx';
 import { Toasts } from './components/Toasts.jsx';
 import { PointsCard } from './components/side/PointsCard.jsx';
 import { RewardsCard } from './components/side/RewardsCard.jsx';
-import { LeaderboardCard } from './components/side/LeaderboardCard.jsx';
 import { HowToModal } from './modals/HowToModal.jsx';
 import { AlreadyPlayedModal } from './modals/AlreadyPlayedModal.jsx';
 import { EndModal } from './modals/EndModal.jsx';
@@ -192,11 +191,6 @@ export function App() {
         <aside className="side">
           <PointsCard totalPoints={persisted.totalPoints} streak={persisted.streak || 0} />
           <RewardsCard totalPoints={persisted.totalPoints} claimed={persisted.claimed} onClaim={onClaim} />
-          <LeaderboardCard
-            todayScore={persisted.lastScore}
-            name={persisted.user ? persisted.user.name.split(' ')[0] : 'You'}
-            hasScore={completedToday}
-          />
           <button
             className="btn btn-ghost btn-sm"
             onClick={() => {

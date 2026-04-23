@@ -58,4 +58,55 @@ describe('generateDailyMaze', () => {
     expect(m.playerStart.y).toBeGreaterThan(0);
     expect(m.playerStart.y).toBeLessThan(m.height - 1);
   });
+
+  // Integrity: every DOT/POWER must be reachable from playerStart.
+  // Run across many seeds so the guarantee holds for the full set of
+  // daily mazes players will encounter, not just one.
+  it('never strands a pellet behind walls (60 seeds)', () => {
+    for (let i = 0; i < 60; i++) {
+      const seed = `epavance-integrity-${i}`;
+      const m = generateDailyMaze(seed);
+      const reachable = reachableFromStart(m);
+      for (let y = 0; y < m.height; y++) {
+        for (let x = 0; x < m.width; x++) {
+          const c = m.grid[y][x];
+          if (c === TILE.DOT || c === TILE.POWER) {
+            if (!reachable[y][x]) {
+              throw new Error(
+                `Seed "${seed}" strands a pellet at (${x}, ${y}) — tile type ${c}`,
+              );
+            }
+          }
+        }
+      }
+    }
+  });
 });
+
+/**
+ * Test-side flood fill — mirrors the engine's player traversal rules
+ * (walls and gate block; tunnel row wraps horizontally).
+ */
+function reachableFromStart(maze) {
+  const W = maze.width, H = maze.height;
+  const seen = Array.from({ length: H }, () => Array(W).fill(false));
+  const stack = [[maze.playerStart.x, maze.playerStart.y]];
+  seen[maze.playerStart.y][maze.playerStart.x] = true;
+  while (stack.length) {
+    const [x, y] = stack.pop();
+    const ns = [[x, y - 1], [x, y + 1], [x - 1, y], [x + 1, y]];
+    if (y === maze.tunnelY) {
+      if (x === 0) ns.push([W - 1, y]);
+      if (x === W - 1) ns.push([0, y]);
+    }
+    for (const [nx, ny] of ns) {
+      if (nx < 0 || nx >= W || ny < 0 || ny >= H) continue;
+      if (seen[ny][nx]) continue;
+      const c = maze.grid[ny][nx];
+      if (c === TILE.WALL || c === TILE.GATE) continue;
+      seen[ny][nx] = true;
+      stack.push([nx, ny]);
+    }
+  }
+  return seen;
+}

@@ -49,7 +49,7 @@ Run before each production deploy against `npm run preview`:
 18. Practice run → points/streak unchanged
 19. Set `localStorage.epavance_game_v1.lastPlayed` to yesterday's date → next save fires 🔥 streak toast + PointsCard streak number pulses
 20. Mobile viewport (DevTools device mode) → D-pad visible, touch targets work
-21. Tunnel wrap → walk through row-10 left edge, reappear on right
+21. Tunnel wrap → walk through the middle row's left edge, reappear on right
 22. Reset demo data → returns to first-load state
 
 ## Cross-browser
@@ -63,7 +63,6 @@ Run before each production deploy against `npm run preview`:
 
 These stay mocked in this build — swap when backend is ready:
 
-- `src/components/side/LeaderboardCard.jsx` — deterministic mock names via `rngFromString`
 - `src/hooks/usePersistence.js` — localStorage; swap for server-side loyalty wallet
 - `src/App.jsx` `onSignUpComplete` — local stub; replace with real EPAVANCE auth (magic-link / SSO)
 - `src/App.jsx` `onClaim` — loyalty-style unlock (no deduction); confirm spend rules with product
@@ -82,7 +81,7 @@ src/
 │   └── howToAnimator.js    onboarding teaching loop
 ├── components/
 │   ├── TopBar.jsx  PageHead.jsx  HUD.jsx  HealthStrip.jsx  DPad.jsx  Toasts.jsx
-│   └── side/PointsCard.jsx  RewardsCard.jsx  LeaderboardCard.jsx
+│   └── side/PointsCard.jsx  RewardsCard.jsx
 ├── game/
 │   ├── engine.js           canvas render + collision + ghost AI + heal-sweep state
 │   ├── maze.js             seeded daily maze generator

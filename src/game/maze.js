@@ -112,28 +112,58 @@ export function generateDailyMaze(seedStr) {
     }
   }
 
-  // Place 4 power capsules symmetrically — corners-ish
-  const powerSpots = [
-    [1, 1], [1, W - 2], [H - 2, 1], [H - 2, W - 2],
-  ];
-  for (const [y, x] of powerSpots) {
-    if (m[y][x] === TILE.DOT || m[y][x] === TILE.EMPTY) {
-      m[y][x] = TILE.POWER;
-    } else {
-      outer: for (let r = 1; r < 4; r++) {
-        for (let ddy = -r; ddy <= r; ddy++) {
-          for (let ddx = -r; ddx <= r; ddx++) {
-            const ny = y + ddy, nx = x + ddx;
-            if (ny > 0 && ny < H - 1 && nx > 0 && nx < W - 1 && m[ny][nx] === TILE.DOT) {
-              m[ny][nx] = TILE.POWER; break outer;
-            }
-          }
-        }
+  // ---------------------------------------------------------------
+  // Maze integrity safety net — guarantee every surviving pellet is
+  // actually reachable from the player's start tile. Post-carve edits
+  // (pen walls, tunnels) can in principle strand a DOT behind walls.
+  // A deterministic seeded generator ships the same bug to every
+  // player on the same day, so we sweep any unreachable DOT to EMPTY
+  // BEFORE placing power capsules. That way power placement can pick
+  // from the reachable set only, and the final maze is provably
+  // free of trapped pellets.
+  // ---------------------------------------------------------------
+  const playerStart = { x: penCX, y: penCY + 3 };
+  const reachable = floodFillReachable(m, W, H, playerStart.x, playerStart.y, tunnelY);
+  for (let y = 0; y < H; y++) {
+    for (let x = 0; x < W; x++) {
+      if (!reachable[y][x] && m[y][x] === TILE.DOT) {
+        m[y][x] = TILE.EMPTY;
       }
     }
   }
 
-  // Count pellets
+  // Place 4 power capsules — prefer the four corners, but only promote
+  // cells that are DOT *and* reachable. Fall back to the nearest
+  // reachable DOT within a 5-tile radius if the corner itself was
+  // swept or walled off by the pen geometry.
+  const powerSpots = [
+    [1, 1], [1, W - 2], [H - 2, 1], [H - 2, W - 2],
+  ];
+  for (const [cornerY, cornerX] of powerSpots) {
+    if (placePowerAt(m, reachable, cornerY, cornerX)) continue;
+    // Local radius search
+    let placed = false;
+    for (let r = 1; r < 6 && !placed; r++) {
+      for (let ddy = -r; ddy <= r && !placed; ddy++) {
+        for (let ddx = -r; ddx <= r && !placed; ddx++) {
+          const ny = cornerY + ddy, nx = cornerX + ddx;
+          if (ny <= 0 || ny >= H - 1 || nx <= 0 || nx >= W - 1) continue;
+          placed = placePowerAt(m, reachable, ny, nx);
+        }
+      }
+    }
+    if (placed) continue;
+    // Global fallback: any reachable DOT anywhere in the maze. Guarantees
+    // the promised 4 power capsules even on adversarial seeds where a
+    // corner quadrant is deeply walled off.
+    outer: for (let y = 1; y < H - 1; y++) {
+      for (let x = 1; x < W - 1; x++) {
+        if (placePowerAt(m, reachable, y, x)) break outer;
+      }
+    }
+  }
+
+  // Count pellets (after the reachability sweep)
   let pelletCount = 0;
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
     if (m[y][x] === TILE.DOT || m[y][x] === TILE.POWER) pelletCount++;
@@ -143,10 +173,57 @@ export function generateDailyMaze(seedStr) {
     grid: m,
     width: W,
     height: H,
-    playerStart: { x: penCX, y: penCY + 3 },
+    playerStart,
     penCenter: { x: penCX, y: penCY },
     tunnelY,
     pelletCount,
     seed: seedStr,
   };
+}
+
+/**
+ * Promote a reachable DOT at (y, x) to POWER. Returns true if promotion
+ * happened. Refuses to promote if the cell is unreachable, already POWER,
+ * empty, a wall, or the gate.
+ */
+function placePowerAt(grid, reachable, y, x) {
+  if (!reachable[y][x]) return false;
+  if (grid[y][x] !== TILE.DOT) return false;
+  grid[y][x] = TILE.POWER;
+  return true;
+}
+
+/**
+ * Flood-fill from (startX, startY) honouring the same traversal rules as the
+ * player: walls and the ghost gate are blockers, and the tunnel row wraps
+ * horizontally. Returns a boolean grid[y][x] marking every reachable tile.
+ */
+function floodFillReachable(grid, W, H, startX, startY, tunnelY) {
+  const seen = Array.from({ length: H }, () => Array(W).fill(false));
+  const stack = [[startX, startY]];
+  seen[startY][startX] = true;
+  while (stack.length) {
+    const [x, y] = stack.pop();
+    const neighbors = [
+      [x, y - 1],
+      [x, y + 1],
+      [x - 1, y],
+      [x + 1, y],
+    ];
+    // Tunnel wraparound: the player can cross row `tunnelY` left↔right.
+    if (y === tunnelY) {
+      if (x === 0) neighbors.push([W - 1, y]);
+      if (x === W - 1) neighbors.push([0, y]);
+    }
+    for (const [nx, ny] of neighbors) {
+      if (nx < 0 || nx >= W || ny < 0 || ny >= H) continue;
+      if (seen[ny][nx]) continue;
+      const cell = grid[ny][nx];
+      // Player cannot pass walls or the ghost gate.
+      if (cell === TILE.WALL || cell === TILE.GATE) continue;
+      seen[ny][nx] = true;
+      stack.push([nx, ny]);
+    }
+  }
+  return seen;
 }

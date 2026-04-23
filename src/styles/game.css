@@ -568,8 +568,12 @@ button { font-family: inherit; }
   background: var(--teal-500);
 }
 .legend-item .sw.gold {
-  background: var(--capsule-gold);
-  box-shadow: inset -2px -3px 0 rgba(0,0,0,0.08), inset 2px 2px 0 rgba(255,255,255,0.35);
+  /* Oval EPA soft-gel — matches in-game capsule shape */
+  width: 28px;
+  height: 16px;
+  border-radius: 999px;
+  background: radial-gradient(ellipse at 30% 35%, #ffdc8c 0%, #c69533 75%);
+  box-shadow: inset -1px -2px 0 rgba(0,0,0,0.12), inset 1px 1px 0 rgba(255,255,255,0.45);
 }
 .legend-item .sw.flare {
   width: 24px; height: 24px; border-radius: 12px 12px 6px 6px;
