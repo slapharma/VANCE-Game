@@ -724,3 +724,12 @@ button { font-family: inherit; }
   from { opacity: 0; transform: translateY(-4px) scale(0.85); }
   to   { opacity: 1; transform: translateY(0) scale(1); }
 }
+
+.pulse {
+  animation: pulseOnce 600ms var(--ease-emphasis);
+}
+@keyframes pulseOnce {
+  0%   { transform: scale(1); }
+  40%  { transform: scale(1.15); }
+  100% { transform: scale(1); }
+}
