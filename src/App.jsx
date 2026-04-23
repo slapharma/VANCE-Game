@@ -2,6 +2,7 @@ import { useState, useEffect, useRef, useCallback } from 'react';
 import { HUD } from './components/HUD.jsx';
 import { HealthStrip } from './components/HealthStrip.jsx';
 import { PowerBar } from './components/PowerBar.jsx';
+import { MuteToggle } from './components/MuteToggle.jsx';
 import { DPad } from './components/DPad.jsx';
 import { Toasts } from './components/Toasts.jsx';
 import { PointsCard } from './components/side/PointsCard.jsx';
@@ -18,6 +19,7 @@ import { todayStr, yesterdayStr } from './state/dates.js';
 import { GAME_STORAGE_KEY } from './state/brandConfig.js';
 import { usePersistence } from './hooks/usePersistence.js';
 import { burstConfetti } from './brand/confetti.js';
+import { playPellet, playSoftGel, playAbsorb, playHit, playWin } from './brand/audio.js';
 import { useEngineSnap } from './hooks/useEngineSnap.js';
 import { classifyStreakChange } from './state/streak.js';
 
@@ -95,12 +97,21 @@ export function App() {
     const maze = generateDailyMaze('epavance-' + todayStr());
     const engine = new MazeEngine(canvasRef.current, maze, {
       onEvent: (e) => {
-        if (e.type === 'dot') {/* too frequent */}
-        else if (e.type === 'power') pushToast('Soft-gel collected', e.score);
-        else if (e.type === 'flare') pushToast(`${e.name} flare absorbed`, e.score);
-        else if (e.type === 'hit') pushToast('Inflammation contact — life lost');
-        else if (e.type === 'win') pushToast('Daily maze complete', 500);
-        else if (e.type === 'heal-complete') {
+        if (e.type === 'dot') {
+          playPellet();
+        } else if (e.type === 'power') {
+          pushToast('Soft-gel collected', e.score);
+          playSoftGel();
+        } else if (e.type === 'flare') {
+          pushToast(`${e.name} flare absorbed`, e.score);
+          playAbsorb();
+        } else if (e.type === 'hit') {
+          pushToast('Inflammation contact — life lost');
+          playHit();
+        } else if (e.type === 'win') {
+          pushToast('Daily maze complete', 500);
+          playWin();
+        } else if (e.type === 'heal-complete') {
           // Win path: heal sweep just finished — open the modal with a 200ms settle.
           setTimeout(() => setModal('end'), 200);
         }
@@ -157,6 +168,7 @@ export function App() {
           >
             <Toasts items={toasts} />
             <canvas ref={canvasRef} />
+            <MuteToggle />
             <DPad onDir={setDir} />
             {modal === 'howto' && <HowToModal onStart={() => startGame(false)} />}
             {modal === 'alreadyPlayed' && (
