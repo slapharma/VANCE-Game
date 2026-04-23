@@ -6,6 +6,7 @@ const DEFAULT = {
   user: null,
   claimed: [],
   lastPlayed: null,
+  lastPlayedAt: null,
   lastScore: 0,
   streak: 0,
 };

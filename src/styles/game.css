@@ -716,3 +716,11 @@ button { font-family: inherit; }
   text-align: center;
   font-style: italic;
 }
+
+.toast-streak {
+  animation: streakIn 280ms var(--ease-emphasis) both, toastOut 300ms var(--ease-standard) 1.6s both;
+}
+@keyframes streakIn {
+  from { opacity: 0; transform: translateY(-4px) scale(0.85); }
+  to   { opacity: 1; transform: translateY(0) scale(1); }
+}

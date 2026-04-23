@@ -19,14 +19,15 @@ import { TIERS } from './state/tiers.js';
 import { todayStr, yesterdayStr } from './state/dates.js';
 import { GAME_STORAGE_KEY } from './state/brandConfig.js';
 import { usePersistence } from './hooks/usePersistence.js';
+import { burstConfetti } from './brand/confetti.js';
+import { useEngineSnap } from './hooks/useEngineSnap.js';
+import { classifyStreakChange } from './state/streak.js';
 
 export function App() {
   const canvasRef = useRef(null);
   const engineRef = useRef(null);
-  const [snap, setSnap] = useState({
-    score: 0, lives: 3, health: 20, pellets: 0, powers: 0, flares: 0,
-    remaining: 0, elapsed: 0, win: false, gameOver: false,
-  });
+  const canvasHolderRef = useRef(null);
+  const prevStreakRef = useRef(null);
   const [modal, setModal] = useState('howto'); // howto | alreadyPlayed | end | signup | claimed | null
   const [toasts, setToasts] = useState([]);
   const [persisted, setPersisted] = usePersistence();
@@ -38,58 +39,80 @@ export function App() {
   const completedToday = persisted.lastPlayed === todayStr();
   const isGuest = !persisted.user;
 
-  const pushToast = useCallback((text, amt) => {
+  const pushToast = useCallback((text, amt, style) => {
     const id = Math.random().toString(36).slice(2);
-    setToasts(ts => [...ts, { id, text, amt }]);
-    setTimeout(() => setToasts(ts => ts.filter(t => t.id !== id)), 1800);
+    setToasts((ts) => [...ts, { id, text, amt, style }]);
+    setTimeout(() => setToasts((ts) => ts.filter((t) => t.id !== id)), 2200);
   }, []);
+
+  // Announce streak changes when persisted.streak shifts.
+  // Runs AFTER React commits the new streak — avoids StrictMode double-fire.
+  useEffect(() => {
+    const prev = prevStreakRef.current;
+    const next = persisted.streak || 0;
+    if (prev !== null && prev !== next) {
+      const change = classifyStreakChange(prev, next);
+      if (change === 'increment') pushToast(`🔥 ${next} day streak!`, null, 'streak');
+      else if (change === 'reset') pushToast('Streak reset — start a new one today', null);
+    }
+    prevStreakRef.current = next;
+  }, [persisted.streak, pushToast]);
+
+  const handleGameOver = useCallback((finalSnap) => {
+    engineRef.current?.pause(true);
+    setRunning(false);
+    const earned = isPractice ? 0 : finalSnap.score;
+    setEarnedThisRun(earned);
+
+    if (!isPractice) {
+      const nowIso = new Date().toISOString();
+      setPersisted((p) => {
+        const wasYesterday = p.lastPlayed === yesterdayStr();
+        return {
+          ...p,
+          totalPoints: (p.totalPoints || 0) + earned,
+          lastPlayed: todayStr(),
+          lastPlayedAt: nowIso,
+          lastScore: finalSnap.score,
+          streak: wasYesterday ? (p.streak || 0) + 1 : 1,
+        };
+      });
+    }
+
+    if (finalSnap.win && canvasHolderRef.current) {
+      burstConfetti(canvasHolderRef.current, { bursts: 3 });
+      // Modal opens on the `heal-complete` engine event (see startGame onEvent handler).
+    } else {
+      // Lose path: preserve prototype's 600ms delay before the modal.
+      setTimeout(() => setModal('end'), 600);
+    }
+  }, [isPractice, setPersisted]);
+
+  const snap = useEngineSnap(engineRef, running, handleGameOver);
 
   const startGame = useCallback((practice = false) => {
     setIsPractice(practice);
     setEarnedThisRun(0);
-    // tear down previous
     if (engineRef.current) engineRef.current.stop();
     const maze = generateDailyMaze('epavance-' + todayStr());
     const engine = new MazeEngine(canvasRef.current, maze, {
       onEvent: (e) => {
-        if (e.type === 'dot') { /* too frequent, skip toast */ }
+        if (e.type === 'dot') {/* too frequent */}
         else if (e.type === 'power') pushToast('Soft-gel collected', e.score);
         else if (e.type === 'flare') pushToast(`${e.name} flare absorbed`, e.score);
         else if (e.type === 'hit') pushToast('Inflammation contact — life lost');
         else if (e.type === 'win') pushToast('Daily maze complete', 500);
+        else if (e.type === 'heal-complete') {
+          // Win path: heal sweep just finished — open the modal with a 200ms settle.
+          setTimeout(() => setModal('end'), 200);
+        }
       },
     });
     engineRef.current = engine;
     engine.start();
     setRunning(true);
     setModal(null);
-    // start a polling snapshot so React HUD updates
-    const t = setInterval(() => {
-      if (!engineRef.current) { clearInterval(t); return; }
-      const s = engineRef.current.snapshot();
-      setSnap(s);
-      if (s.gameOver) {
-        clearInterval(t);
-        engineRef.current.pause(true);
-        setRunning(false);
-        const earned = practice ? 0 : s.score;
-        setEarnedThisRun(earned);
-        if (!practice) {
-          setPersisted(p => {
-            const wasYesterday = p.lastPlayed === yesterdayStr();
-            return {
-              ...p,
-              totalPoints: (p.totalPoints || 0) + earned,
-              lastPlayed: todayStr(),
-              lastScore: s.score,
-              streak: wasYesterday ? (p.streak || 0) + 1 : 1,
-            };
-          });
-        }
-        setTimeout(() => setModal('end'), 600);
-      }
-    }, 120);
-  }, [pushToast, setPersisted]);
+  }, [pushToast]);
 
   useEffect(() => {
     // If already played today, prompt practice / rewards
@@ -125,17 +148,6 @@ export function App() {
     setModal('claimed');
   }, [setPersisted]);
 
-  const endModal = modal === 'end' ? (
-    <EndModal
-      snap={snap}
-      earned={earnedThisRun}
-      isGuest={isGuest}
-      isPractice={isPractice}
-      onSignUp={onSignUp}
-      onClose={() => setModal(null)}
-    />
-  ) : null;
-
   return (
     <div className="app">
       <TopBar totalPoints={persisted.totalPoints} user={persisted.user} onSignIn={onSignUp} />
@@ -143,7 +155,7 @@ export function App() {
       <div className="game-wrap">
         <section className="stage" data-screen-label="Game Stage">
           <HUD snap={snap} onStart={() => startGame(false)} canStart={!running} completedToday={completedToday} onPractice={() => startGame(true)} />
-          <div className="canvas-holder">
+          <div className="canvas-holder" ref={canvasHolderRef}>
             <Toasts items={toasts} />
             <canvas ref={canvasRef} />
             <DPad onDir={setDir} />
@@ -155,7 +167,19 @@ export function App() {
                 onClose={() => setModal(null)}
               />
             )}
-            {endModal}
+            {modal === 'end' && (
+              <EndModal
+                snap={snap}
+                earned={earnedThisRun}
+                isGuest={isGuest}
+                isPractice={isPractice}
+                streak={persisted.streak || 0}
+                lastPlayedAt={persisted.lastPlayedAt}
+                onSignUp={onSignUp}
+                onClose={() => setModal(null)}
+                onToast={(msg) => pushToast(msg)}
+              />
+            )}
             {modal === 'signup' && (
               <SignUpModal pendingPoints={earnedThisRun} onComplete={onSignUpComplete} onClose={() => setModal(null)} />
             )}
