@@ -555,6 +555,7 @@ export class MazeEngine {
   }
 
   snapshot() {
+    const scareMs = Math.max(0, this.scareUntil - performance.now());
     return {
       score: this.score,
       lives: this.lives,
@@ -566,6 +567,13 @@ export class MazeEngine {
       elapsed: Math.round(this.elapsed / 1000),
       win: this.win,
       gameOver: this.gameOver,
+      // Power-window telemetry for the HUD countdown + edge glow.
+      // scareRemainingMs counts down from 20000 -> 0 while a soft-gel
+      // effect is active; scareFraction is the same value normalised
+      // to [0, 1] so UI code can render progress bars without knowing
+      // the raw duration.
+      scareRemainingMs: scareMs,
+      scareFraction: scareMs / 20000,
     };
   }
 }

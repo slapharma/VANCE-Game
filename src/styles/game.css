@@ -137,6 +137,83 @@ button { font-family: inherit; }
   box-shadow: 0 0 0 1px rgba(0,77,77,0.06), var(--shadow-sm);
   image-rendering: crisp-edges;
   touch-action: none;
+  position: relative;
+  z-index: 1;
+}
+
+/* Power-window edge glow — active while a soft-gel's 20s window is live.
+   Uses an inset box-shadow on a pseudo-element so the glow pulses
+   inside the canvas-holder's padding, framing the game canvas without
+   leaking outside the card. Pulse rate matches the flare flash timing. */
+.canvas-holder.power-active::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 3px rgba(0,128,128,0.55), inset 0 0 32px rgba(0,128,128,0.28);
+  animation: powerPulse 1.4s var(--ease-standard) infinite;
+  z-index: 2;
+}
+@keyframes powerPulse {
+  0%, 100% { opacity: 0.55; }
+  50%      { opacity: 1; }
+}
+
+/* Power-window countdown bar. Collapsed to 0 height when inactive so
+   the layout never jumps; slides open the moment the player eats a
+   soft-gel. */
+.power-bar {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: 14px;
+  align-items: center;
+  max-height: 0;
+  padding: 0 22px;
+  border-top: 0 solid var(--border-hairline);
+  overflow: hidden;
+  transition: max-height 220ms var(--ease-standard),
+              padding 220ms var(--ease-standard),
+              border-top-width 0ms linear 220ms;
+}
+.power-bar.active {
+  max-height: 44px;
+  padding: 10px 22px 12px;
+  border-top-width: 1px;
+  transition: max-height 280ms var(--ease-standard),
+              padding 280ms var(--ease-standard),
+              border-top-width 0ms linear 0ms;
+}
+.power-bar-label {
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  font-weight: 700;
+  color: var(--teal-700);
+  min-width: 120px;
+}
+.power-bar-track {
+  position: relative;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--teal-100);
+  overflow: hidden;
+}
+.power-bar-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--capsule-gold), var(--teal-500));
+  box-shadow: 0 0 8px rgba(217,168,74,0.5);
+  transition: width 120ms linear;
+}
+.power-bar-val {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 14px;
+  color: var(--teal-700);
+  font-variant-numeric: tabular-nums;
+  min-width: 36px;
+  text-align: right;
 }
 
 /* ---------- Health meter ---------- */

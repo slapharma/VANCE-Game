@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { HUD } from './components/HUD.jsx';
 import { HealthStrip } from './components/HealthStrip.jsx';
+import { PowerBar } from './components/PowerBar.jsx';
 import { DPad } from './components/DPad.jsx';
 import { Toasts } from './components/Toasts.jsx';
 import { PointsCard } from './components/side/PointsCard.jsx';
@@ -150,7 +151,10 @@ export function App() {
       <div className="game-wrap">
         <section className="stage" data-screen-label="Game Stage">
           <HUD snap={snap} onStart={() => startGame(false)} canStart={!running} completedToday={completedToday} onPractice={() => startGame(true)} />
-          <div className="canvas-holder" ref={canvasHolderRef}>
+          <div
+            className={`canvas-holder${snap.scareFraction > 0 ? ' power-active' : ''}`}
+            ref={canvasHolderRef}
+          >
             <Toasts items={toasts} />
             <canvas ref={canvasRef} />
             <DPad onDir={setDir} />
@@ -182,6 +186,7 @@ export function App() {
               <ClaimedModal tier={claimedTier} onClose={() => { setModal(null); setClaimedTier(null); }} />
             )}
           </div>
+          <PowerBar fraction={snap.scareFraction} remainingMs={snap.scareRemainingMs} />
           <HealthStrip health={snap.health} />
         </section>
         <aside className="side">

@@ -8,6 +8,7 @@ export function useEngineSnap(engineRef, running, onGameOver, intervalMs = 120) 
   const [snap, setSnap] = useState({
     score: 0, lives: 3, health: 20, pellets: 0, powers: 0, flares: 0,
     remaining: 0, elapsed: 0, win: false, gameOver: false,
+    scareRemainingMs: 0, scareFraction: 0,
   });
   const firedRef = useRef(false);
 
