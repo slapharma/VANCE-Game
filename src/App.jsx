@@ -8,7 +8,6 @@ import { Toasts } from './components/Toasts.jsx';
 import { PointsCard } from './components/side/PointsCard.jsx';
 import { RewardsCard } from './components/side/RewardsCard.jsx';
 import { HowToModal } from './modals/HowToModal.jsx';
-import { AlreadyPlayedModal } from './modals/AlreadyPlayedModal.jsx';
 import { EndModal } from './modals/EndModal.jsx';
 import { SignUpModal } from './modals/SignUpModal.jsx';
 import { ClaimedModal } from './modals/ClaimedModal.jsx';
@@ -28,15 +27,13 @@ export function App() {
   const engineRef = useRef(null);
   const canvasHolderRef = useRef(null);
   const prevStreakRef = useRef(null);
-  const [modal, setModal] = useState('howto'); // howto | alreadyPlayed | end | signup | claimed | null
+  const [modal, setModal] = useState('howto'); // howto | end | signup | claimed | null
   const [toasts, setToasts] = useState([]);
   const [persisted, setPersisted] = usePersistence();
   const [earnedThisRun, setEarnedThisRun] = useState(0);
-  const [isPractice, setIsPractice] = useState(false);
   const [claimedTier, setClaimedTier] = useState(null);
   const [running, setRunning] = useState(false);
 
-  const completedToday = persisted.lastPlayed === todayStr();
   const isGuest = !persisted.user;
 
   const pushToast = useCallback((text, amt, style) => {
@@ -61,37 +58,43 @@ export function App() {
   const handleGameOver = useCallback((finalSnap) => {
     engineRef.current?.pause(true);
     setRunning(false);
-    const earned = isPractice ? 0 : finalSnap.score;
+    const earned = finalSnap.score;
     setEarnedThisRun(earned);
 
-    if (!isPractice) {
-      const nowIso = new Date().toISOString();
-      setPersisted((p) => {
-        const wasYesterday = p.lastPlayed === yesterdayStr();
-        return {
-          ...p,
-          totalPoints: (p.totalPoints || 0) + earned,
-          lastPlayed: todayStr(),
-          lastPlayedAt: nowIso,
-          lastScore: finalSnap.score,
-          streak: wasYesterday ? (p.streak || 0) + 1 : 1,
-        };
-      });
-    }
+    const nowIso = new Date().toISOString();
+    setPersisted((p) => {
+      // Streak rules (now that every run is scored):
+      //   lastPlayed === today    → same-day replay, streak stays
+      //   lastPlayed === yesterday → continuation, streak + 1
+      //   otherwise                → reset to 1
+      const today = todayStr();
+      const yest = yesterdayStr();
+      let newStreak;
+      if (p.lastPlayed === today) newStreak = p.streak || 1;
+      else if (p.lastPlayed === yest) newStreak = (p.streak || 0) + 1;
+      else newStreak = 1;
+      return {
+        ...p,
+        totalPoints: (p.totalPoints || 0) + earned,
+        lastPlayed: today,
+        lastPlayedAt: nowIso,
+        lastScore: finalSnap.score,
+        streak: newStreak,
+      };
+    });
 
     if (finalSnap.win && canvasHolderRef.current) {
       burstConfetti(canvasHolderRef.current, { bursts: 3 });
       // Modal opens on the `heal-complete` engine event (see startGame onEvent handler).
     } else {
-      // Lose path: preserve prototype's 600ms delay before the modal.
+      // Lose path: 600ms delay before the modal so the game-over moment lands.
       setTimeout(() => setModal('end'), 600);
     }
-  }, [isPractice, setPersisted]);
+  }, [setPersisted]);
 
   const snap = useEngineSnap(engineRef, running, handleGameOver);
 
-  const startGame = useCallback((practice = false) => {
-    setIsPractice(practice);
+  const startGame = useCallback(() => {
     setEarnedThisRun(0);
     if (engineRef.current) engineRef.current.stop();
     const maze = generateDailyMaze('epavance-' + todayStr());
@@ -122,11 +125,6 @@ export function App() {
     setRunning(true);
     setModal(null);
   }, [pushToast]);
-
-  useEffect(() => {
-    // If already played today, prompt practice / rewards
-    if (completedToday) setModal('alreadyPlayed');
-  }, []);
 
   useEffect(() => {
     return () => { if (engineRef.current) engineRef.current.stop(); };
@@ -161,7 +159,7 @@ export function App() {
     <div className="app">
       <div className="game-wrap">
         <section className="stage" data-screen-label="Game Stage">
-          <HUD snap={snap} onStart={() => startGame(false)} canStart={!running} completedToday={completedToday} onPractice={() => startGame(true)} />
+          <HUD snap={snap} onStart={startGame} canStart={!running} />
           <div
             className={`canvas-holder${snap.scareFraction > 0 ? ' power-active' : ''}`}
             ref={canvasHolderRef}
@@ -170,24 +168,17 @@ export function App() {
             <canvas ref={canvasRef} />
             <MuteToggle />
             <DPad onDir={setDir} />
-            {modal === 'howto' && <HowToModal onStart={() => startGame(false)} />}
-            {modal === 'alreadyPlayed' && (
-              <AlreadyPlayedModal
-                todayScore={persisted.lastScore}
-                onReplay={() => startGame(true)}
-                onClose={() => setModal(null)}
-              />
-            )}
+            {modal === 'howto' && <HowToModal onStart={startGame} />}
             {modal === 'end' && (
               <EndModal
                 snap={snap}
                 earned={earnedThisRun}
                 isGuest={isGuest}
-                isPractice={isPractice}
                 streak={persisted.streak || 0}
                 lastPlayedAt={persisted.lastPlayedAt}
                 onSignUp={onSignUp}
                 onClose={() => setModal(null)}
+                onPlayAgain={() => { setModal(null); startGame(); }}
                 onToast={(msg) => pushToast(msg)}
               />
             )}
@@ -202,7 +193,11 @@ export function App() {
           <HealthStrip health={snap.health} />
         </section>
         <aside className="side">
-          <PointsCard totalPoints={persisted.totalPoints} streak={persisted.streak || 0} />
+          <PointsCard
+            totalPoints={persisted.totalPoints}
+            streak={persisted.streak || 0}
+            runBonus={running ? snap.score : 0}
+          />
           <RewardsCard totalPoints={persisted.totalPoints} claimed={persisted.claimed} onClaim={onClaim} />
           <button
             className="btn btn-ghost btn-sm"

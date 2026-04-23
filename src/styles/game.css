@@ -327,6 +327,38 @@ button { font-family: inherit; }
   letter-spacing: -0.02em;
   margin: 8px 0 2px;
   font-variant-numeric: tabular-nums;
+  transition: color var(--dur-base) var(--ease-standard), text-shadow var(--dur-base) var(--ease-standard);
+}
+/* During an active run the big number is a live projection (lifetime +
+   current run). Subtle gold tint tells the player "this is moving." */
+.points-hero .big.projecting {
+  color: var(--capsule-gold);
+  text-shadow: 0 0 10px rgba(217, 168, 74, 0.35);
+}
+/* Fires once when runBonus transitions to 0 — the run just saved and
+   the projected value is now the persisted truth. Visual stays at the
+   same number; the glow marks the commitment. */
+.points-hero .big.converge {
+  animation: pointsConverge 700ms var(--ease-emphasis);
+}
+@keyframes pointsConverge {
+  0%   { color: #fff; text-shadow: none; transform: scale(1); }
+  30%  { color: var(--capsule-gold); text-shadow: 0 0 16px rgba(217, 168, 74, 0.9); transform: scale(1.04); }
+  100% { color: #fff; text-shadow: none; transform: scale(1); }
+}
+/* "LIVE" chip next to the "Your points" label while a run is in
+   progress. Small, visible without stealing focus. */
+.projecting-tag {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--capsule-gold);
+  color: var(--teal-900);
+  font-size: 9px;
+  letter-spacing: 0.1em;
+  font-weight: 800;
+  vertical-align: middle;
 }
 .points-hero .sub {
   font-size: 13px;
@@ -375,40 +407,6 @@ button { font-family: inherit; }
 .tier .state.claimed { background: var(--teal-100); color: var(--teal-700); }
 
 /* Leaderboard */
-.board-row {
-  display: grid;
-  grid-template-columns: 28px 1fr auto;
-  gap: 10px;
-  align-items: center;
-  padding: 9px 0;
-  border-bottom: 1px dashed var(--border-hairline);
-  font-size: 13.5px;
-}
-.board-row:last-child { border-bottom: 0; }
-.board-row .rk {
-  font-family: var(--font-display);
-  font-weight: 700;
-  color: var(--fg-3);
-  font-variant-numeric: tabular-nums;
-}
-.board-row.you .rk { color: var(--teal-500); }
-.board-row.you .nm { color: var(--fg-1); font-weight: 600; }
-.board-row .nm { color: var(--fg-2); }
-.board-row .sc {
-  font-family: var(--font-display);
-  font-weight: 600;
-  color: var(--fg-1);
-  font-variant-numeric: tabular-nums;
-}
-.board-row.you {
-  background: var(--teal-050);
-  border-radius: 8px;
-  padding: 9px 8px;
-  margin: 4px -8px;
-  border-bottom-style: solid;
-  border-color: transparent;
-}
-
 /* ---------- Buttons ---------- */
 .btn {
   font-family: var(--font-body);
@@ -701,7 +699,7 @@ button { font-family: inherit; }
   border: 1px solid var(--border-hairline);
   color: var(--teal-700);
   font-size: 18px;
-  border-radius: 12px;
+  border-radius: 0;
   cursor: pointer;
   backdrop-filter: blur(6px);
   display: flex;

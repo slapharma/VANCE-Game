@@ -75,11 +75,16 @@
   --border-brand:    var(--teal-300);
 
   /* ---------- Radii ---------- */
-  --radius-xs: 2px;
-  --radius-sm: 4px;
-  --radius-md: 8px;    /* Default button / input radius */
-  --radius-lg: 14px;   /* Cards */
-  --radius-xl: 22px;   /* Feature panels */
+  /* Brand decision: all buttons and containers render with square
+     corners — matches the clinical / engineered register of EPAVANCE
+     and gives the embedded widget a cleaner edge inside host pages.
+     Truly round shape-elements (life pips, progress bars, chips)
+     still use `--radius-pill` or explicit `50%` / `999px`. */
+  --radius-xs: 0;
+  --radius-sm: 0;
+  --radius-md: 0;
+  --radius-lg: 0;
+  --radius-xl: 0;
   --radius-pill: 999px;
 
   /* ---------- Spacing (4px base) ---------- */

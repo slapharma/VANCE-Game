@@ -13,7 +13,7 @@ export function HowToModal({ onStart }) {
         <div className="modal-head">
           <span className="eyebrow">Daily Calm · how to play</span>
           <h2>You are a gut cell.<br/>Guide the gut wall back to calm.</h2>
-          <p>Today's maze regenerates at midnight UTC. You have three attempts, one run only — play mindfully.</p>
+          <p>Today's maze regenerates at midnight UTC. Every run earns points — three attempts per run, unlimited runs per day. Chase your best score.</p>
         </div>
         <div className="modal-body">
           <div className="howto-preview">
@@ -30,7 +30,7 @@ export function HowToModal({ onStart }) {
             </div>
             <div className="legend-item">
               <span className="sw gold" />
-              <span className="txt"><b>EPA soft-gel</b>+50 · calms flares 7s</span>
+              <span className="txt"><b>EPA soft-gel</b>+50 · calms flares 20s</span>
             </div>
             <div className="legend-item">
               <span className="sw flare" />
@@ -42,7 +42,7 @@ export function HowToModal({ onStart }) {
           </div>
         </div>
         <div className="modal-foot">
-          <button className="btn btn-primary btn-block" onClick={onStart}>Start today's run</button>
+          <button className="btn btn-primary btn-block" onClick={onStart}>Start run</button>
         </div>
       </div>
     </div>

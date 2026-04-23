@@ -8,16 +8,15 @@ export function EndModal({
   snap,
   earned,
   isGuest,
-  isPractice,
   streak,
   lastPlayedAt,
   onSignUp,
   onClose,
+  onPlayAgain,
   onToast,
 }) {
   const win = snap.win;
-  const displayTotal = isPractice ? snap.score : earned;
-  const animated = useCountUp(displayTotal, { duration: 800 });
+  const animated = useCountUp(earned, { duration: 800 });
 
   const [copied, setCopied] = useState(false);
   const [downloading, setDownloading] = useState(false);
@@ -27,7 +26,7 @@ export function EndModal({
     setDownloading(true);
     try {
       const blob = await generateScoreCard({
-        score: displayTotal,
+        score: earned,
         dateLabel: formatShortDate(new Date()),
         streak,
         healPct: snap.health,
@@ -38,11 +37,11 @@ export function EndModal({
     } finally {
       setDownloading(false);
     }
-  }, [displayTotal, streak, snap.health, downloading, onToast]);
+  }, [earned, streak, snap.health, downloading, onToast]);
 
   const handleCopy = useCallback(async () => {
     const text = buildShareText({
-      score: displayTotal,
+      score: earned,
       dateLabel: formatShortDate(new Date()),
       streak,
       healPct: snap.health,
@@ -54,20 +53,20 @@ export function EndModal({
     } catch {
       onToast?.('Copy failed — long-press to copy manually.');
     }
-  }, [displayTotal, streak, snap.health, onToast]);
+  }, [earned, streak, snap.health, onToast]);
+
+  const guestConvertShown = isGuest && earned > 0;
 
   return (
     <div className="overlay">
       <div className="modal">
         <div className="modal-head">
-          <span className="eyebrow">{isPractice ? 'Practice complete' : win ? 'Daily maze complete' : 'Run ended'}</span>
+          <span className="eyebrow">{win ? 'Daily maze complete' : 'Run ended'}</span>
           <h2>{win ? 'The gut wall is calm.' : 'Flares got through.'}</h2>
           <p>
-            {isPractice
-              ? 'Practice runs don\'t count toward your points or leaderboard — they\'re here to help you learn the maze.'
-              : win
-                ? 'You cleared every EPA molecule and earned the daily completion bonus. Points added to your account.'
-                : 'Every EPA molecule you collected still earns points. Try again tomorrow for a fresh maze.'}
+            {win
+              ? 'You cleared every EPA molecule and earned the daily completion bonus. Points added to your account.'
+              : 'Every EPA molecule you collected still earns points. Play again to push your score higher.'}
           </p>
         </div>
 
@@ -80,22 +79,20 @@ export function EndModal({
             <span className="lbl">Flares absorbed ({snap.flares})</span>
             <span className="val">+{fmt(snap.flares * 200)}</span>
             {win && <><span className="lbl">Daily completion</span><span className="val">+500</span></>}
-            <span className="total-lbl">{isPractice ? 'Practice score' : 'Points earned'}</span>
+            <span className="total-lbl">Points earned</span>
             <span className="total-val">{fmt(animated)}</span>
           </div>
 
-          {!isPractice && (
-            <div className="share-row">
-              <button className="btn btn-primary btn-sm" onClick={handleDownload} disabled={downloading}>
-                {downloading ? 'Generating…' : 'Download card'}
-              </button>
-              <button className="btn btn-secondary btn-sm" onClick={handleCopy}>
-                {copied ? 'Copied ✓' : 'Copy share text'}
-              </button>
-            </div>
-          )}
+          <div className="share-row">
+            <button className="btn btn-primary btn-sm" onClick={handleDownload} disabled={downloading}>
+              {downloading ? 'Generating…' : 'Download card'}
+            </button>
+            <button className="btn btn-secondary btn-sm" onClick={handleCopy}>
+              {copied ? 'Copied ✓' : 'Copy share text'}
+            </button>
+          </div>
 
-          {isGuest && !isPractice && earned > 0 && (
+          {guestConvertShown && (
             <GuestConversionBanner
               earned={earned}
               lastPlayedAt={lastPlayedAt}
@@ -105,10 +102,16 @@ export function EndModal({
         </div>
 
         <div className="modal-foot">
-          {isGuest && !isPractice && earned > 0 ? (
-            <button className="btn btn-ghost btn-block" onClick={onClose}>Not yet — maybe later</button>
+          {guestConvertShown ? (
+            <>
+              <button className="btn btn-ghost" onClick={onPlayAgain}>Play again</button>
+              <button className="btn btn-ghost" onClick={onClose}>Not yet — maybe later</button>
+            </>
           ) : (
-            <button className="btn btn-primary btn-block" onClick={onClose}>Continue</button>
+            <>
+              <button className="btn btn-secondary" onClick={onClose}>Close</button>
+              <button className="btn btn-primary" onClick={onPlayAgain}>Play again</button>
+            </>
           )}
         </div>
       </div>

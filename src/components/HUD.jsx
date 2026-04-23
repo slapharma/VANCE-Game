@@ -1,6 +1,6 @@
 import { fmt } from '../state/dates.js';
 
-export function HUD({ snap, onStart, canStart, completedToday, onPractice }) {
+export function HUD({ snap, onStart, canStart }) {
   return (
     <div className="stage-head">
       <div className="hud-score">
@@ -15,9 +15,7 @@ export function HUD({ snap, onStart, canStart, completedToday, onPractice }) {
           ))}
         </div>
         {canStart && (
-          completedToday
-            ? <button className="btn btn-secondary btn-sm" onClick={onPractice}>Practice run</button>
-            : <button className="btn btn-primary btn-sm" onClick={onStart}>Start run</button>
+          <button className="btn btn-primary btn-sm" onClick={onStart}>Start run</button>
         )}
       </div>
     </div>
