@@ -184,18 +184,29 @@ button { font-family: inherit; }
 
 .canvas-holder {
   position: relative;
-  background: linear-gradient(180deg, #eaf7f7 0%, #def4f4 100%);
+  /* Brand-motif background: teal gradient + a soft dotted-wave pattern
+     lifted from the EPAVANCE packaging visual language. Two radial dot
+     grids offset on the vertical axis give the subtle wave feel without
+     stealing attention from the game. */
+  background:
+    radial-gradient(circle at 50% 30%, rgba(0,128,128,0.06) 0%, transparent 55%),
+    radial-gradient(rgba(0,128,128,0.10) 1px, transparent 1.5px) 0 0 / 18px 18px,
+    radial-gradient(rgba(0,128,128,0.06) 1px, transparent 1.5px) 9px 9px / 18px 18px,
+    linear-gradient(180deg, #eaf7f7 0%, #def4f4 100%);
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 24px;
-  min-height: 560px;
+  padding: 20px;
+  min-height: 460px;
+  overflow: hidden;
 }
 @media (max-width: 600px) {
-  .canvas-holder { padding: 12px; min-height: 420px; }
+  .canvas-holder { padding: 10px; min-height: 360px; }
 }
 .canvas-holder canvas {
   display: block;
+  max-width: 100%;
+  height: auto;
   border-radius: var(--radius-lg);
   background: var(--paper);
   box-shadow: 0 0 0 1px rgba(0,77,77,0.06), var(--shadow-sm);

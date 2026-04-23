@@ -8,11 +8,13 @@ export const TILE = {
   GATE: 4,
 };
 
-// 19 cols x 21 rows classic Pac-Man proportion. Symmetric maze with a central
-// ghost pen. Uses seeded randomness so the same date -> same maze.
+// 15 cols x 17 rows — compact symmetric maze with a central ghost pen.
+// Smaller and simpler than classic Pac-Man proportion so the canvas fits
+// cleanly inside the stage on every viewport. Seeded so the same date
+// produces the same maze for every player.
 export function generateDailyMaze(seedStr) {
   const rand = rngFromString(seedStr);
-  const W = 19, H = 21;
+  const W = 15, H = 17;
 
   // Start with all walls
   const m = Array.from({ length: H }, () => Array(W).fill(TILE.WALL));
@@ -41,8 +43,9 @@ export function generateDailyMaze(seedStr) {
   }
   carve(1, 1);
 
-  // Add extra connections to reduce dead ends
-  const extraPasses = 14;
+  // Add a few extra connections to break out of pure-tree dead ends — but
+  // keep the number low so the maze stays readable and open.
+  const extraPasses = 6;
   for (let k = 0; k < extraPasses; k++) {
     const cx = 1 + 2 * Math.floor(rand() * ((HW - 1) / 2));
     const cy = 1 + 2 * Math.floor(rand() * ((H - 2) / 2));
@@ -68,8 +71,10 @@ export function generateDailyMaze(seedStr) {
   for (let x = 0; x < W; x++) { m[0][x] = TILE.WALL; m[H - 1][x] = TILE.WALL; }
   for (let y = 0; y < H; y++) { m[y][0] = TILE.WALL; m[y][W - 1] = TILE.WALL; }
 
-  // Carve a ghost pen in the center
-  const penCY = 10, penCX = 9;
+  // Carve a ghost pen in the center (recomputed from the maze size so the
+  // pen tracks the grid automatically if dimensions ever change again).
+  const penCX = Math.floor(W / 2);
+  const penCY = Math.floor(H / 2);
   for (let dy = -1; dy <= 1; dy++) {
     for (let dx = -2; dx <= 2; dx++) {
       m[penCY + dy][penCX + dx] = TILE.EMPTY;
@@ -89,8 +94,8 @@ export function generateDailyMaze(seedStr) {
   m[penCY - 2][penCX] = TILE.DOT;
   m[penCY - 3][penCX] = TILE.DOT;
 
-  // Side tunnels (horizontal wraparound at middle row)
-  const tunnelY = 10;
+  // Side tunnels (horizontal wraparound at middle row — same row as the pen)
+  const tunnelY = penCY;
   m[tunnelY][0] = TILE.EMPTY;
   m[tunnelY][W - 1] = TILE.EMPTY;
   m[tunnelY][1] = TILE.EMPTY;

@@ -2,12 +2,12 @@ import { describe, it, expect } from 'vitest';
 import { generateDailyMaze, TILE } from './maze.js';
 
 describe('generateDailyMaze', () => {
-  it('produces a 19x21 grid', () => {
+  it('produces a 15x17 grid', () => {
     const m = generateDailyMaze('epavance-2026-04-21');
-    expect(m.width).toBe(19);
-    expect(m.height).toBe(21);
-    expect(m.grid.length).toBe(21);
-    expect(m.grid[0].length).toBe(19);
+    expect(m.width).toBe(15);
+    expect(m.height).toBe(17);
+    expect(m.grid.length).toBe(17);
+    expect(m.grid[0].length).toBe(15);
   });
 
   it('is deterministic for the same seed', () => {

@@ -241,7 +241,13 @@ export class MazeEngine {
       }
     }
 
-    const speed = eaten ? 0.18 : scared ? 0.045 : 0.07 + Math.min(0.025, this.pelletsEaten * 0.00015);
+    // Chase speed bumped +25% vs. prototype (0.07 → 0.0875; scale 0.00015 → 0.0001875).
+    // Eaten & scared speeds kept — those encode specific gameplay feel.
+    const speed = eaten
+      ? 0.18
+      : scared
+        ? 0.045
+        : 0.0875 + Math.min(0.03125, this.pelletsEaten * 0.0001875);
     g.speed = speed;
 
     const cx = g.px, cy = g.py;
@@ -396,11 +402,14 @@ export class MazeEngine {
           const healRatio = this.celebrating
             ? sweepRatio(x, this.maze.width, this.celebrateT, this.baseHealRatio)
             : liveHealRatio;
-          const r = Math.round(lerp(201, 0, healRatio));
-          const gr = Math.round(lerp(138, 128, healRatio));
-          const b = Math.round(lerp(142, 128, healRatio));
+          // On-brand wall palette: lerp within the EPAVANCE teal family
+          // from teal-200 (#aedbdb — pale, "inflamed/weak") to teal-700
+          // (#006666 — saturated, "healed"). No rose tint — stays in brand.
+          const r  = Math.round(lerp(174,   0, healRatio));
+          const gr = Math.round(lerp(219, 102, healRatio));
+          const b  = Math.round(lerp(219, 102, healRatio));
           const wallColor = `rgb(${r},${gr},${b})`;
-          const wallGlow = `rgba(${r},${gr},${b},0.18)`;
+          const wallGlow  = `rgba(${r},${gr},${b},0.16)`;
           ctx.fillStyle = wallGlow;
           roundRect(ctx, x * t + 2, y * t + 2, t - 4, t - 4, 4);
           ctx.fill();
@@ -412,9 +421,15 @@ export class MazeEngine {
           ctx.fillStyle = '#78bfbf';
           ctx.fillRect(x * t + 2, y * t + t/2 - 2, t - 4, 4);
         } else if (cell === TILE.DOT) {
+          // EPA molecule: a small teal pellet with a faint brand halo so
+          // it reads as a "molecule" rather than a grain of pepper.
+          ctx.fillStyle = 'rgba(0,128,128,0.14)';
+          ctx.beginPath();
+          ctx.arc(cx, cy, 5, 0, Math.PI * 2);
+          ctx.fill();
           ctx.fillStyle = '#008080';
           ctx.beginPath();
-          ctx.arc(cx, cy, 2.4, 0, Math.PI * 2);
+          ctx.arc(cx, cy, 2.8, 0, Math.PI * 2);
           ctx.fill();
         } else if (cell === TILE.POWER) {
           const pulse = 1 + Math.sin(performance.now() * 0.006) * 0.12;
