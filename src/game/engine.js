@@ -228,6 +228,15 @@ export class MazeEngine {
 
   _ghostStep(g, dt, now) {
     const t = this.tile;
+    // Absorbing: hold in place, wait for the cell-fade transition to
+    // complete. Player is immune to collision during this window because
+    // the normal collision check at the bottom of this method never runs.
+    if (g.state === 'absorbing') {
+      if (now - g.absorbStart > 400) {
+        g.state = 'eaten';
+      }
+      return;
+    }
     if (g.state === 'penned') {
       if (now - this.startedAt > g.stateUntil) {
         g.state = 'chase';
@@ -323,12 +332,18 @@ export class MazeEngine {
     const p = this.player;
     if (Math.hypot(p.px - g.px, p.py - g.py) < t * 0.55 && g.state !== 'penned') {
       if (g.state === 'scared') {
-        g.state = 'eaten';
+        // Intermediate 'absorbing' state: the flare morphs into a pale
+        // teal cell for ~400ms before the "eaten eyes return to pen"
+        // animation starts. Reframes the most aggressive moment in the
+        // game (ghost-eating) as the brand metaphor — neutralising
+        // inflammation, not consuming it.
+        g.state = 'absorbing';
+        g.absorbStart = performance.now();
         this.score += 200;
         this.flaresAbsorbed++;
         this.health = Math.min(100, this.health + 4);
         this.onEvent({ type: 'flare', score: 200, name: g.name });
-      } else if (g.state !== 'eaten') {
+      } else if (g.state !== 'eaten' && g.state !== 'absorbing') {
         this._playerHit();
       }
     }
@@ -554,8 +569,40 @@ export class MazeEngine {
     const ctx = this.ctx;
     const r = this.tile * 0.42;
     const eaten = g.state === 'eaten';
+    const absorbing = g.state === 'absorbing';
     const scared = g.state === 'scared' && scaredNow;
     const flashing = scared && (this.scareUntil - performance.now() < 2000) && Math.floor(performance.now() / 200) % 2 === 0;
+
+    // Absorbing state: render a pale teal cell that fades and shrinks
+    // over the 400ms window, then the 'eaten' eyes take over. No ghost
+    // body, no eyes — this is the neutralisation moment.
+    if (absorbing) {
+      const t = Math.min(1, (performance.now() - g.absorbStart) / 400);
+      const fade = 1 - t;
+      const scale = 1 - t * 0.4;
+      ctx.save();
+      ctx.translate(g.px, g.py);
+      // Outer halo — soft teal glow
+      ctx.fillStyle = `rgba(120, 191, 191, ${0.35 * fade})`;
+      ctx.beginPath();
+      ctx.arc(0, 0, r * 1.4 * scale, 0, Math.PI * 2);
+      ctx.fill();
+      // Cell body — teal radial gradient (mirrors Villi palette)
+      const grd = ctx.createRadialGradient(-r * 0.3, -r * 0.3, 1, 0, 0, r * scale);
+      grd.addColorStop(0, `rgba(174, 219, 219, ${fade})`);
+      grd.addColorStop(1, `rgba(0, 128, 128, ${fade * 0.85})`);
+      ctx.fillStyle = grd;
+      ctx.beginPath();
+      ctx.arc(0, 0, r * scale, 0, Math.PI * 2);
+      ctx.fill();
+      // Nucleus highlight
+      ctx.fillStyle = `rgba(255, 255, 255, ${0.3 * fade})`;
+      ctx.beginPath();
+      ctx.ellipse(-r * 0.3 * scale, -r * 0.35 * scale, r * 0.25 * scale, r * 0.18 * scale, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+      return;
+    }
 
     ctx.save();
     ctx.translate(g.px, g.py);
