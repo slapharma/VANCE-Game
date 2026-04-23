@@ -2,13 +2,21 @@
    EPAVANCE — Daily Calm game
    ============================================================ */
 
+/* ============================================================
+   Embed-friendly reset. Daily Calm is designed to mount inside a
+   Shopify or WordPress section, so the outermost rules stay as
+   minimal as possible:
+   - body margin is zeroed (so the widget hugs its slot)
+   - no fixed viewport height (widget sizes to content)
+   - background applied at `.app` only, not body — the host page's
+     background stays visible above/below on layouts that don't
+     fill the full width.
+   ============================================================ */
 html, body {
   margin: 0;
   padding: 0;
-  background: var(--teal-050);
   color: var(--fg-1);
   font-family: var(--font-body);
-  min-height: 100vh;
   -webkit-font-smoothing: antialiased;
 }
 
@@ -16,113 +24,30 @@ html, body {
 
 button { font-family: inherit; }
 
-/* ---------- Layout ---------- */
+/* ---------- Widget wrapper ---------- */
 .app {
-  min-height: 100vh;
   display: flex;
   flex-direction: column;
   background:
     radial-gradient(circle at 88% 12%, rgba(0,128,128,0.06) 0%, transparent 40%),
     radial-gradient(circle at 8% 90%, rgba(0,128,128,0.04) 0%, transparent 35%),
     var(--teal-050);
+  padding: 8px 0;
 }
-
-.topbar {
-  position: sticky;
-  top: 0;
-  z-index: 20;
-  background: rgba(255,255,255,0.88);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  border-bottom: 1px solid var(--border-hairline);
-}
-.topbar-inner {
-  max-width: 1200px;
-  margin: 0 auto;
-  padding: 14px 24px;
-  display: flex;
-  align-items: center;
-  gap: 24px;
-}
-.topbar-nav {
-  display: flex;
-  gap: 22px;
-  font-size: 14px;
-  color: var(--fg-2);
-}
-.topbar-nav a {
-  color: inherit;
-  text-decoration: none;
-  font-weight: 500;
-}
-.topbar-nav a.active { color: var(--fg-brand-strong); font-weight: 600; }
-
-.topbar-right {
-  margin-left: auto;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-
-/* ---------- Page title strip ---------- */
-.page-head {
-  max-width: 1200px;
-  margin: 0 auto;
-  padding: 40px 24px 24px;
-  display: flex;
-  align-items: end;
-  justify-content: space-between;
-  gap: 32px;
-  flex-wrap: wrap;
-}
-.page-head .eyebrow { display: inline-block; margin-bottom: 10px; }
-.page-head h1 {
-  font-size: 40px;
-  line-height: 1.05;
-  letter-spacing: -0.02em;
-  margin: 0 0 8px;
-}
-.page-head p {
-  font-size: 15px;
-  color: var(--fg-3);
-  max-width: 560px;
-  margin: 0;
-  line-height: 1.55;
-}
-
-.daily-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  background: var(--paper);
-  border: 1px solid var(--border-hairline);
-  border-radius: var(--radius-pill);
-  padding: 8px 14px 8px 10px;
-  font-size: 13px;
-  color: var(--fg-2);
-  box-shadow: var(--shadow-xs);
-}
-.daily-badge .dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 999px;
-  background: var(--success);
-  box-shadow: 0 0 0 3px rgba(46,138,107,0.18);
-}
-.daily-badge b { color: var(--fg-1); font-weight: 600; }
 
 /* ---------- Main game grid ---------- */
 .game-wrap {
   max-width: 1200px;
   margin: 0 auto;
-  padding: 16px 24px 64px;
+  padding: 16px 24px 24px;
   display: grid;
   grid-template-columns: 1fr 320px;
   gap: 24px;
   align-items: start;
+  width: 100%;
 }
 @media (max-width: 1000px) {
-  .game-wrap { grid-template-columns: 1fr; }
+  .game-wrap { grid-template-columns: 1fr; padding: 12px 16px 16px; }
 }
 
 /* ---------- Stage ---------- */
@@ -670,27 +595,6 @@ button { font-family: inherit; }
 .dpad .down { grid-column: 2; grid-row: 3; }
 @media (pointer: coarse) {
   .dpad { display: grid; }
-}
-
-/* Session status dot */
-.status {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 13px;
-  color: var(--fg-3);
-}
-.status .av {
-  width: 26px;
-  height: 26px;
-  border-radius: 50%;
-  background: var(--teal-100);
-  color: var(--teal-700);
-  font-weight: 700;
-  font-size: 11px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
 }
 
 /* End modal — share row */

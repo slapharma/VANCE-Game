@@ -25,6 +25,31 @@ Pushed to any branch → Vercel preview URL. Push to `main` → production deplo
 
 No environment variables, no serverless functions, no edge middleware. `vercel.json` at the repo root has the full config.
 
+## Embedding (Shopify, WordPress, any host page)
+
+The deployed URL (`https://vance-daily-calm.vercel.app`) is designed to be embedded as a widget. The header block and page title have been removed — the widget is just the game stage + side panel, ready to drop into a product page, blog post, or custom section.
+
+**Iframe snippet** (works anywhere — Shopify section, WordPress HTML block, plain HTML):
+
+```html
+<iframe
+  src="https://vance-daily-calm.vercel.app/"
+  title="EPAVANCE Daily Calm"
+  style="width:100%; max-width:1200px; height:900px; border:0; display:block; margin:0 auto;"
+  loading="lazy"
+  allow="clipboard-write"
+></iframe>
+```
+
+Sizing notes:
+- Desktop: 1200px wide × ~900px tall gives the stage + side panel side-by-side.
+- Mobile: the widget collapses to a single column below 1000px viewport width — shrink the iframe height to ~1400px or use CSS aspect-ratio tricks.
+- `allow="clipboard-write"` is needed so the **Copy share text** button inside the End-of-run modal can write to the user's clipboard.
+
+**Shopify**: paste the iframe into a Custom HTML section, or add it to a product description via the rich-text editor's HTML view.
+
+**WordPress**: use a Custom HTML block (block editor) or an HTML widget (classic editor).
+
 ## Manual smoke checklist (pre-deploy QA)
 
 Run before each production deploy against `npm run preview`:

@@ -1,6 +1,4 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
-import { TopBar } from './components/TopBar.jsx';
-import { PageHead } from './components/PageHead.jsx';
 import { HUD } from './components/HUD.jsx';
 import { HealthStrip } from './components/HealthStrip.jsx';
 import { DPad } from './components/DPad.jsx';
@@ -149,8 +147,6 @@ export function App() {
 
   return (
     <div className="app">
-      <TopBar totalPoints={persisted.totalPoints} user={persisted.user} onSignIn={onSignUp} />
-      <PageHead completedToday={completedToday} />
       <div className="game-wrap">
         <section className="stage" data-screen-label="Game Stage">
           <HUD snap={snap} onStart={() => startGame(false)} canStart={!running} completedToday={completedToday} onPractice={() => startGame(true)} />
